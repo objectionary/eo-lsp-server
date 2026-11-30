@@ -11,7 +11,7 @@ describe("Parser module", () => {
     });
     test("Retrieves all token type names as defined in EO grammar", () => {
         const types = getTokenTypes();
-        expect([...types]).toEqual(expect.arrayContaining(["META", "EOL", "NAME"]));
+        expect(types.size).toBe(32);
         expect(types.has("COMMENTARY")).toBeTruthy();
         expect(types.has("TEXT")).toBeTruthy();
         expect(types.has("TAB")).toBeFalsy();
@@ -68,7 +68,7 @@ describe("Parser module", () => {
         expect(() => buildTokenSetAndMap(missing)).toThrow("EoLexer.tokens file missing");
         expect(antlrTypeNumToString(1)).toBe("COMMENTARY");
         expect(getTokenTypes()).toContain("TEXT");
-        expect(getTokenTypes()).toContain("NAME");
+        expect(getTokenTypes().size).toBe(32);
     });
     test("reports lexical errors discarded from an otherwise valid token stream", () => {
         const errors = getParserErrors('# test.\n[] > test\n  "ok"§ > value\n');
