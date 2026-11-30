@@ -7,6 +7,7 @@ import EoParser, {
     MasterBodyContext,
     ObjectContext,
     OnameOrTnameContext,
+    PipeContext,
     ProgramContext,
     SubMasterContext
 } from "./parser/EoParser";
@@ -84,12 +85,12 @@ export class EoAst {
     }
 
     /**
-     * Normalizes BoundContext
+     * Normalizes BoundContext or PipeContext
      *
-     * @param ctx BoundContext
+     * @param ctx BoundContext or PipeContext
      * @returns normalized bound as a simple structure
      */
-    bound(ctx: BoundContext): EoAttribute {
+    bound(ctx: BoundContext | PipeContext): EoAttribute {
         if (this.nodes.has(ctx)) {
             return this.nodes.get(ctx) as EoAttribute;
         }
@@ -162,7 +163,7 @@ export class EoAst {
     private topAttributes(masterBody: MasterBodyContext): EoAstNode[] {
         const attributes: EoAstNode[] = [];
         const look = (current: ParseTree, depth: number = 0): void => {
-            if (current instanceof BoundContext) {
+            if (current instanceof BoundContext || current instanceof PipeContext) {
                 attributes.push(this.bound(current));
                 return;
             }
@@ -210,7 +211,7 @@ export class EoAst {
         const look = (current: ParseTree): void => {
             if (current instanceof MasterBodyContext) {
                 children.push(this.masterBody(current));
-            } else if (current instanceof BoundContext) {
+            } else if (current instanceof BoundContext || current instanceof PipeContext) {
                 children.push(this.bound(current));
             }
             if (current instanceof ParserRuleContext) {
@@ -239,11 +240,16 @@ export class EoAst {
     }
 
     /**
-     * Extracts the binding owned by a bound attribute.
-     * @param ctx BoundContext
+     * Extracts the binding owned by a bound attribute or a pipe application.
+     * @param ctx BoundContext or PipeContext
      * @returns Attribute name
      */
-    private static boundName(ctx: BoundContext): string {
+    private static boundName(ctx: BoundContext | PipeContext): string {
+        if (ctx instanceof PipeContext) {
+            const name = ctx.fname();
+            const suffix = name?.oname()?.suffix();
+            return (suffix?.NAME() || suffix?.PHI() || name?.aname()?.NAME())?.getText() || "anonymous";
+        }
         const application = ctx.application();
         const name = ctx.onameOrTname() || application?.onameOrTname()
             || application?.vapplication()?.onameOrTname();
@@ -275,10 +281,10 @@ export class EoAst {
 
     /**
      * Create LSP range from parser context
-     * @param ctx MasterBodyContext | BoundContext | ObjectContext
+     * @param ctx MasterBodyContext | BoundContext | PipeContext | ObjectContext
      * @returns Creates a new {@link Range} literal.
      */
-    private static createRange(ctx: MasterBodyContext | BoundContext | ObjectContext): Range {
+    private static createRange(ctx: MasterBodyContext | BoundContext | PipeContext | ObjectContext): Range {
         const start = ctx.start;
         const stop = EoAst.lastToken(ctx) || ctx.start;
         const lines = (stop.text || "").split("\n");
