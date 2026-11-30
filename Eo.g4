@@ -275,17 +275,17 @@ vapplicationArgBound
 // Vertical application arguments with bindings
 // Ends on the current line
 vapplicationArgBoundCurrent
-    : LB happlicationExtended RB as oname? // horizontal application
+    : LB happlicationExtended RB as fname? // horizontal application
     | commentOptional LB hanonym RB as fname? // horizontal anonym object
-    | (just | method) as oname? // just an object reference | method
+    | (just | method) as fname? // just an object reference | method
     ;
 
 // Vertical application arguments with bindings
 // Ends on the next line
 vapplicationArgBoundNext
     : commentOptional voids as fname? innersOrEol // vertical anonym object
-    | vapplicationHead as oname? vapplicationArgs // vertical application
-    | reversed as oname? vapplicationArgsReversed // reversed vertical application
+    | vapplicationHead as fname? vapplicationArgs // vertical application
+    | reversed as fname? vapplicationArgsReversed // reversed vertical application
     ;
 
 // Vertical application arguments without bindings
@@ -298,17 +298,17 @@ vapplicationArgUnbound
 // Vertical application arguments without bindings
 // Ends on the current line
 vapplicationArgUnboundCurrent
-    : happlicationExtended oname? // horizontal application
+    : happlicationExtended fname? // horizontal application
     | commentOptional hanonym fname? // horizontal anonym object
-    | (just | method) oname? // just an object reference or method
+    | (just | method) fname? // just an object reference or method
     ;
 
 // Vertical application arguments without bindings
 // Ends on the next line
 vapplicationArgUnboundNext
     : formationNamed // vertical abstract object
-    | vapplicationHead oname? vapplicationArgs // vertical application
-    | reversed oname? vapplicationArgsReversed // reversed vertical application
+    | vapplicationHead fname? vapplicationArgs // vertical application
+    | reversed fname? vapplicationArgsReversed // reversed vertical application
     | (happlicationHead | happlicationReversedHead) happlicationTailScoped // scoped horizontal application
     ;
 
@@ -380,20 +380,20 @@ vmethod
 vmethodHead
     : vmethodHead methodTail vmethodHeadApplicationTail
     | vmethodHeadVapplication
-    | ((just | hanonym) oname?) EOL
+    | ((just | hanonym) fname?) EOL
     | formationNamed
     ;
 
 vmethodHeadApplicationTail
-    : oname? (vapplicationArgs | EOL)
-    | happlicationTail oname? EOL
+    : fname? (vapplicationArgs | EOL)
+    | happlicationTail fname? EOL
     ;
 
 // Vertical application as head of vertical method
 // Ends on the next line
 vmethodHeadVapplication
-    : (applicable | hmethod) oname? vapplicationArgs
-    | reversed oname? vapplicationArgsReversed
+    : (applicable | hmethod) fname? vapplicationArgs
+    | reversed fname? vapplicationArgsReversed
     ;
 
 // Tail of method
@@ -433,7 +433,8 @@ aname
     : ARROW ARROW (SPACE NAME)? CONST?
     ;
 
-// Formation name
+// Name of a formation, an argument or a method chain head:
+// explicit or automatic
 fname
     : oname
     | SPACE aname
