@@ -22,6 +22,43 @@ export type VSCodeToken = {
 }
 
 /**
+ * Semantic tokens builder that gives every result its own id.
+ * The base builder takes the id from Date.now(), so a full result
+ * and a delta built within the same millisecond would share one.
+ */
+export class SequencedTokensBuilder extends SemanticTokensBuilder {
+
+    /**
+     * The last id given to a result by any builder
+     */
+    private static last = 0;
+
+    /**
+     * The id of the result this builder is going to produce
+     */
+    private current = ++SequencedTokensBuilder.last;
+
+    /**
+     * Returns the id of the result this builder is going to produce
+     * @returns - The result id
+     */
+    get id(): string {
+        return this.current.toString();
+    }
+
+    /**
+     * Remembers the previous result, if its id matches, and starts
+     * a new result with a fresh id
+     * @param id - Result id reported by the client
+     * @returns {void}
+     */
+    previousResult(id: string) {
+        super.previousResult(id);
+        this.current = ++SequencedTokensBuilder.last;
+    }
+}
+
+/**
  * Responsible for dealing with semantic highlighting operations
  */
 export class SemanticTokensProvider {
@@ -153,7 +190,7 @@ export class SemanticTokensProvider {
     getTokenBuilder(document: TextDocument): SemanticTokensBuilder {
         let result = this.tokenBuilders.get(document.uri);
         if (!result) {
-            result = new SemanticTokensBuilder();
+            result = new SequencedTokensBuilder();
             this.tokenBuilders.set(document.uri, result);
         }
         return result;

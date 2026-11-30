@@ -61,6 +61,28 @@ describe("Semantic token delta previousResultId handling", () => {
         }
     });
 
+    test("gives every result its own resultId within the same millisecond", () => {
+        jest.spyOn(Date, "now").mockReturnValue(4000);
+        const provider = new SemanticTokensProvider(capabilities);
+        const uri = "file:///delta-same-millisecond.eo";
+        const full = provider.provideSemanticTokens(
+            TextDocument.create(uri, "eo", 1, "# test.\n[] > app\n")
+        );
+        const delta = provider.provideDeltas(
+            TextDocument.create(uri, "eo", 2, "# test.\n[] > app\n  42 > @\n"),
+            full.resultId!
+        );
+        expect("edits" in delta).toBe(true);
+        expect(delta.resultId).not.toEqual(full.resultId);
+
+        const next = provider.provideDeltas(
+            TextDocument.create(uri, "eo", 3, "# test.\n[] > app\n  42 > @\n  7 > x\n"),
+            delta.resultId!
+        );
+        expect("edits" in next).toBe(true);
+        expect([full.resultId, delta.resultId]).not.toContain(next.resultId);
+    });
+
     test("returns full tokens when delta is requested before any full request for the document", () => {
         jest.spyOn(Date, "now").mockReturnValue(3000);
         const provider = new SemanticTokensProvider(capabilities);
