@@ -100,7 +100,17 @@ innersOrEol
 // No empty lines before "slave"
 // May be one empty line before "master"
 inners
-    : EOL TAB (bound | subMaster) (bound | EOL? subMaster)* UNTAB
+    : EOL TAB (bound | subMaster) (bound | pipe | EOL? subMaster)* UNTAB
+    ;
+
+// Pipe application
+// Applies arguments to the named object on the lines above it
+// - horizontal: arguments on the same line
+// - vertical: arguments on the next lines, one level deeper
+// Ends on the next line
+pipe
+    : PIPE happlicationTail fname? EOL
+    | PIPE fname? vapplicationArgs
     ;
 
 // Tests
@@ -253,7 +263,7 @@ vapplicationArgsReversed
 // Ends on the next line
 vapplicationArgsSpecific
     : vapplicationArgBound+
-    | vapplicationArgUnbound+
+    | vapplicationArgUnbound (vapplicationArgUnbound | pipe)*
     ;
 
 // Vertical application arguments with bindings
@@ -528,6 +538,8 @@ HASH: '#'
     ;
 TILDE
     : '~'
+    ;
+PIPE: '|'
     ;
 APOSTROPHE
     : '\''
