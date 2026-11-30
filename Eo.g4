@@ -562,10 +562,14 @@ BYTES
     | LINE_BYTES (MINUS EOL LINE_BYTES)*
     ;
 
+fragment HEX_DIGIT
+    : [0-9a-fA-F]
+    ;
+
 fragment ESCAPE_SEQUENCE
     : '\\' [btnfr"'\\]
     | '\\' ([0-3]? [0-7])? [0-7]
-    | '\\' 'u'+ BYTE BYTE
+    | '\\' 'u' HEX_DIGIT HEX_DIGIT HEX_DIGIT HEX_DIGIT
     ;
 
 STRING
