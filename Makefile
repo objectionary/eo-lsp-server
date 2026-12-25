@@ -28,7 +28,7 @@ compiled: src/parser src/eo-version.ts tsc-compiled Makefile
 	cp -R src/parser/Eo.tokens $@/parser
 	cp -R src/parser/EoLexer.tokens $@/parser
 
-src/eo-version.ts:
+src/eo-version.ts: Makefile
 	echo "export const EoVersion = \"$(VERSION)\";" > $@
 
 tsc-compiled: $(TSS) tsconfig.json Makefile
