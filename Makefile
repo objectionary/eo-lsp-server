@@ -6,7 +6,9 @@
 .ONESHELL:
 SHELL := bash
 
-VERSION := 0.63.3
+# Eo.g4 was vendored in #367 and has local grammar fixes. Diagnostics must
+# not claim conformance to an automatically bumped upstream release.
+VERSION := vendored ANTLR grammar
 ANTLR4_VERSION := 4.13.2
 
 # a few URLs for download antlr4 tools
