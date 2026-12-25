@@ -117,7 +117,7 @@ function antlrErrors(input: string): ParserError[] {
 /**
  * Parses the input text and returns the parsing errors detected. At most one
  * error is reported per line: a line flagged by the native reader suppresses
- * any error ANTLR raises for the same line.
+ * any error ANTLR raises for the same line. Return the diagnostics in source order.
  * @param input - Text to be parsed
  * @returns - Array of parsing errors detected during the parsing
  */
@@ -125,5 +125,6 @@ export function getParserErrors(input: string): ParserError[] {
     const native = lineErrors(input)
         .map(error => new ParserError(error.line, error.column, error.msg));
     const claimed = new Set(native.map(error => error.line));
-    return native.concat(antlrErrors(input).filter(error => !claimed.has(error.line)));
+    return native.concat(antlrErrors(input).filter(error => !claimed.has(error.line)))
+        .sort((first, second) => first.line - second.line || first.column - second.column);
 }
