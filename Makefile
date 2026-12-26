@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2024-2026 Objectionary.com
 # SPDX-License-Identifier: MIT
 
-.PHONY: all build test lint clean
+.PHONY: all build compiled test lint clean
 .SHELLFLAGS := -e -o pipefail -c
 .ONESHELL:
 SHELL := bash
