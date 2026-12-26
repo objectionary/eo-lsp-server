@@ -7,7 +7,7 @@ import {
     SemanticTokensClientCapabilities
 } from "vscode-languageserver";
 import { TextDocument } from "vscode-languageserver-textdocument";
-import { antlrTypeNumToString, tokenize, getTokenTypes } from "./parser";
+import { antlrTypeNumToString, tokenize, getTokenTypes, utf16Offsets } from "./parser";
 
 /**
  * Token type that contains information about the position of the token
@@ -153,11 +153,7 @@ export class SemanticTokensProvider {
         const tokens: VSCodeToken[] = [];
         const source = document.getText();
         const antlrTokens = tokenize(source);
-        // ANTLR indexes code points; LSP positions are UTF-16 code units.
-        const offsets = [0];
-        for (const character of source) {
-            offsets.push(offsets[offsets.length - 1] + character.length);
-        }
+        const offsets = utf16Offsets(source);
         antlrTokens.forEach(tk => {
             const vscodeTokenType = this.tokenTypeMap.get(antlrTypeNumToString(tk.type));
             const legend = vscodeTokenType ? this.legend.tokenTypes.indexOf(vscodeTokenType) : -1;

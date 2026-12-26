@@ -291,10 +291,25 @@ export class EoAst {
         const last = lines.length - 1;
         return Range.create(
             start.line - 1,
-            start.column,
+            EoAst.column(start),
             stop.line - 1 + last,
-            (last === 0 ? stop.column : 0) + lines[last].length
+            (last === 0 ? EoAst.column(stop) : 0) + lines[last].length
         );
+    }
+
+    /**
+     * ANTLR stores both the absolute start and the column in code points.
+     * Measuring the source prefix as a JS string gives its UTF-16 length.
+     * @param token First or last token of a symbol
+     * @returns UTF-16 column of the token
+     */
+    private static column(token: Token): number {
+        const { start, column } = token;
+        const stream = token.getInputStream?.();
+        if (!stream || column === 0 || start < column) {
+            return column;
+        }
+        return stream.getText(start - column, start - 1).length;
     }
 
     /**

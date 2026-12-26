@@ -98,6 +98,19 @@ export function tokenize(input: string): AntlrToken[] {
 }
 
 /**
+ * Maps ANTLR code-point offsets, including the end, to UTF-16 offsets.
+ * @param text - Whole document or one source line
+ * @returns UTF-16 offset at each code-point boundary
+ */
+export function utf16Offsets(text: string): number[] {
+    const offsets = [0];
+    for (const character of text) {
+        offsets.push(offsets[offsets.length - 1] + character.length);
+    }
+    return offsets;
+}
+
+/**
  * Parses the input text with ANTLR and returns the parsing errors it detects
  * @param input - Text to be parsed
  * @returns - Array of parsing errors detected by ANTLR
@@ -111,7 +124,17 @@ function antlrErrors(input: string): ParserError[] {
     processor.parser.removeErrorListeners();
     processor.parser.addErrorListener(listener);
     processor.parser.program();
-    return lexical.errors.concat(listener.errors);
+    const errors = lexical.errors.concat(listener.errors);
+    if (errors.length > 0 && /[\u{10000}-\u{10ffff}]/u.test(input)) {
+        const lines = input.split("\n");
+        const offsets: number[][] = [];
+        for (const error of errors) {
+            const index = error.line - 1;
+            offsets[index] ??= utf16Offsets(lines[index]);
+            error.column = offsets[index][error.column] ?? error.column;
+        }
+    }
+    return errors;
 }
 
 /**
