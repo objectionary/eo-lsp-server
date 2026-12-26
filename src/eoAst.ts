@@ -9,7 +9,10 @@ import EoParser, {
     OnameOrTnameContext,
     PipeContext,
     ProgramContext,
-    SubMasterContext
+    SubMasterContext,
+    TboundContext,
+    TmasterBodyContext,
+    TsubMasterContext
 } from "./parser/EoParser";
 import { ParserRuleContext, ParseTree, TerminalNode, Token } from "antlr4";
 
@@ -85,12 +88,12 @@ export class EoAst {
     }
 
     /**
-     * Normalizes BoundContext or PipeContext
+     * Normalizes BoundContext, PipeContext or TboundContext
      *
-     * @param ctx BoundContext or PipeContext
+     * @param ctx BoundContext, PipeContext or TboundContext
      * @returns normalized bound as a simple structure
      */
-    bound(ctx: BoundContext | PipeContext): EoAttribute {
+    bound(ctx: BoundContext | PipeContext | TboundContext): EoAttribute {
         if (this.nodes.has(ctx)) {
             return this.nodes.get(ctx) as EoAttribute;
         }
@@ -111,10 +114,10 @@ export class EoAst {
     /**
      * Normalizes MasterBodyContext
      *
-     * @param ctx MasterBodyContext
+     * @param ctx MasterBodyContext or TmasterBodyContext
      * @returns normalized masterbody as a simple structure
      */
-    masterBody(ctx: MasterBodyContext): EoAttribute {
+    masterBody(ctx: MasterBodyContext | TmasterBodyContext): EoAttribute {
         if (this.nodes.has(ctx)) {
             return this.nodes.get(ctx) as EoAttribute;
         }
@@ -157,17 +160,17 @@ export class EoAst {
 
     /**
      * Extracts top-level attributes from MasterBodyContext.
-     * @param masterBody MasterBodyContext.
+     * @param masterBody MasterBodyContext or TmasterBodyContext.
      * @returns normalized array of top-level attributes.
      */
-    private topAttributes(masterBody: MasterBodyContext): EoAstNode[] {
+    private topAttributes(masterBody: MasterBodyContext | TmasterBodyContext): EoAstNode[] {
         const attributes: EoAstNode[] = [];
         const look = (current: ParseTree, depth: number = 0): void => {
-            if (current instanceof BoundContext || current instanceof PipeContext) {
+            if (current instanceof BoundContext || current instanceof PipeContext || current instanceof TboundContext) {
                 attributes.push(this.bound(current));
                 return;
             }
-            if (current instanceof SubMasterContext) {
+            if (current instanceof SubMasterContext || current instanceof TsubMasterContext) {
                 this.lookNested(current, attributes);
                 return;
             }
@@ -187,14 +190,14 @@ export class EoAst {
     /**
      * Loops through the SubMasterContext and gets only the
      * MasterBodyContext's children.
-     * @param subMaster SubMasterContext.
+     * @param subMaster SubMasterContext or TsubMasterContext.
      * @param children EoAstNode[].
      * @returns void.
      * */
-    private lookNested(subMaster: SubMasterContext, children: EoAstNode[]): void {
+    private lookNested(subMaster: SubMasterContext | TsubMasterContext, children: EoAstNode[]): void {
         for (let i = 0; i < subMaster.getChildCount(); i++) {
             const child = subMaster.getChild(i);
-            if (child instanceof MasterBodyContext) {
+            if (child instanceof MasterBodyContext || child instanceof TmasterBodyContext) {
                 children.push(this.masterBody(child));
             }
         }
@@ -209,9 +212,9 @@ export class EoAst {
     hierarchy(node: ObjectContext): EoAstNode[] {
         const children: EoAstNode[] = [];
         const look = (current: ParseTree): void => {
-            if (current instanceof MasterBodyContext) {
+            if (current instanceof MasterBodyContext || current instanceof TmasterBodyContext) {
                 children.push(this.masterBody(current));
-            } else if (current instanceof BoundContext || current instanceof PipeContext) {
+            } else if (current instanceof BoundContext || current instanceof PipeContext || current instanceof TboundContext) {
                 children.push(this.bound(current));
             }
             if (current instanceof ParserRuleContext) {
@@ -241,14 +244,19 @@ export class EoAst {
 
     /**
      * Extracts the binding owned by a bound attribute or a pipe application.
-     * @param ctx BoundContext or PipeContext
+     * @param ctx BoundContext, PipeContext or TboundContext
      * @returns Attribute name
      */
-    private static boundName(ctx: BoundContext | PipeContext): string {
+    private static boundName(ctx: BoundContext | PipeContext | TboundContext): string {
         if (ctx instanceof PipeContext) {
             const name = ctx.fname();
             const suffix = name?.oname()?.suffix();
             return (suffix?.NAME() || suffix?.PHI() || name?.aname()?.NAME())?.getText() || "anonymous";
+        }
+        if (ctx instanceof TboundContext) {
+            const application = ctx.tapplication();
+            const name = ctx.tname() || application?.tname() || application?.tvapplication()?.tname();
+            return (name?.NAME() || name?.PHI())?.getText() || "anonymous";
         }
         const application = ctx.application();
         const name = ctx.onameOrTname() || application?.onameOrTname()
@@ -258,13 +266,17 @@ export class EoAst {
 
     /**
      * Extracts the declaration owned by a master body.
-     * @param ctx MasterBodyContext
+     * @param ctx MasterBodyContext or TmasterBodyContext
      * @returns Object name
      */
-    private static masterBodyName(ctx: MasterBodyContext): string {
+    private static masterBodyName(ctx: MasterBodyContext | TmasterBodyContext): string {
         const atom = ctx.atom();
         if (atom) {
             return (atom.suffix().NAME() || atom.suffix().PHI())?.getText() || "anonymous";
+        }
+        if (ctx instanceof TmasterBodyContext) {
+            const name = ctx.tname() || ctx.tformation()?.tname();
+            return (name?.NAME() || name?.PHI())?.getText() || "anonymous";
         }
         return EoAst.bindingName(ctx.onameOrTname() || ctx.formation()?.onameOrTname());
     }
@@ -281,10 +293,10 @@ export class EoAst {
 
     /**
      * Create LSP range from parser context
-     * @param ctx MasterBodyContext | BoundContext | PipeContext | ObjectContext
+     * @param ctx MasterBodyContext | TmasterBodyContext | BoundContext | PipeContext | TboundContext | ObjectContext
      * @returns Creates a new {@link Range} literal.
      */
-    private static createRange(ctx: MasterBodyContext | BoundContext | PipeContext | ObjectContext): Range {
+    private static createRange(ctx: MasterBodyContext | TmasterBodyContext | BoundContext | PipeContext | TboundContext | ObjectContext): Range {
         const start = ctx.start;
         const stop = EoAst.lastToken(ctx) || ctx.start;
         const lines = (stop.text || "").split("\n");
