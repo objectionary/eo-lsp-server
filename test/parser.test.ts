@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import { antlrTypeNumToString, getTokenTypes, getParserErrors, buildTokenSetAndMap, resetTokenCache } from "../src/parser";
+import { diagnostics } from "../src/diagnostics";
 import * as fs from "fs";
 import * as path from "path";
 
@@ -68,6 +69,19 @@ describe("Parser module", () => {
                 msg: "tab character in leading whitespace"
             })
         );
+    });
+    test.each(["\n", "\r\n"])("reports earlier parser diagnostics before later native errors with %p", eol => {
+        const input = ["# app.", "[] > app", '  "ok"§ > value', "  42 > b ", ""].join(eol);
+        const errors = getParserErrors(input);
+        expect(errors.map(error => [error.line, error.column])).toEqual([[3, 6], [4, 8]]);
+        expect(diagnostics(errors, 1, "test")[0].range.start).toEqual({ line: 2, character: 6 });
+    });
+    test("keeps native priority on the same line while ordering diagnostics", () => {
+        const errors = getParserErrors('# app.\n[] > app\n  "ok"§ > value\n\t"ok"§ > other\n');
+        expect(errors.map(error => [error.line, error.msg])).toEqual([
+            [3, "token recognition error at: '§'"],
+            [4, "tab character in leading whitespace"]
+        ]);
     });
     test("native reader suppresses the ANTLR error on a claimed line", () => {
         const errors = getParserErrors("# app.\n[] > app\n\t42 > @\n");
