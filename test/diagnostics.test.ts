@@ -3,6 +3,7 @@
 
 import { ParserError } from "../src/parserError";
 import { diagnostics } from "../src/diagnostics";
+import { EoVersion } from "../src/eo-version";
 
 describe("Capped diagnostics builder", () => {
     test("caps reported diagnostics at the given limit", () => {
@@ -33,6 +34,12 @@ describe("Capped diagnostics builder", () => {
     test("stamps the eo version onto the diagnostic message", () => {
         const errors = [new ParserError(6, 3, "broken token")];
         expect(diagnostics(errors, 1, "0.57.3")[0].message).toBe("broken token (EO 0.57.3)");
+    });
+    test("identifies the vendored grammar without claiming an upstream release", () => {
+        const errors = [new ParserError(1, 0, "broken token")];
+        expect(diagnostics(errors, 1, EoVersion)[0].message).toBe(
+            "broken token (EO vendored ANTLR grammar)"
+        );
     });
     test("tags the diagnostic with the eo source", () => {
         const errors = [new ParserError(1, 0, "broken token")];
