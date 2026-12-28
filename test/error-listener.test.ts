@@ -39,6 +39,26 @@ describe("ErrorListener message shortening", () => {
         );
     });
 
+    test("does not split a supplementary character at the truncation boundary", () => {
+        const tail = "a".repeat(59);
+        const quoted = "prefix😀" + tail;
+        expect(ErrorListener.shorten(`no viable alternative at input '${quoted}'`))
+            .toBe(`no viable alternative at input '…${tail}'`);
+    });
+
+    test("does not split a supplementary character in mismatched input", () => {
+        const tail = "a".repeat(59);
+        const quoted = "prefix😀" + tail;
+        expect(ErrorListener.shorten(`mismatched input '${quoted}' expecting NAME`))
+            .toBe(`mismatched input '…${tail}' expecting NAME`);
+    });
+
+    test("keeps a supplementary character when it fits in the quoted tail", () => {
+        const tail = "😀" + "a".repeat(58);
+        expect(ErrorListener.shorten(`no viable alternative at input 'prefix${tail}'`))
+            .toBe(`no viable alternative at input '…${tail}'`);
+    });
+
     test("collapses line breaks in messages without a recognized quoted input", () => {
         expect(ErrorListener.shorten("rule body failed\r\non line two"))
             .toBe("rule body failed on line two");
