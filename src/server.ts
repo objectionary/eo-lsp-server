@@ -196,7 +196,7 @@ connection.onDidChangeConfiguration(change => {
     if (clientCapsAnalyzer.hasConfigurationSupport) {
         cache.clear();
     } else {
-        const config = change.settings.eo;
+        const config = change.settings?.eo;
         globalSettings = settings(config);
     }
     validateTextDocuments(
