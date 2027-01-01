@@ -60,6 +60,10 @@ export class ErrorListener<T = AntlrToken> implements ANTLRErrorListener<T> {
         if (clean.length <= ErrorListener.MAX_QUOTED) {
             return `'${clean}'`;
         }
-        return `'…${clean.slice(-ErrorListener.MAX_QUOTED)}'`;
+        const start = clean.length - ErrorListener.MAX_QUOTED;
+        // If the boundary lies inside a surrogate pair, omit the whole character.
+        const previous = clean.codePointAt(start - 1) ?? 0;
+        const offset = previous > 0xFFFF ? start + 1 : start;
+        return `'…${clean.slice(offset)}'`;
     }
 }
